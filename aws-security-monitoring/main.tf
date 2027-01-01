@@ -60,15 +60,44 @@ data "aws_iam_policy_document" "sns_policy" {
 
 # Attach the permissions to the SNS topic
 resource "aws_sns_topic_policy" "security_alert_policy" {
-  arn    = aws_sns_topic.security_alerts.arn
+  arn = aws_sns_topic.security_alerts.arn
   policy = data.aws_iam_policy_document.sns_policy.json
 }
 
-# Send GuardDuty findings to the SNS topic
 resource "aws_cloudwatch_event_target" "send_alert" {
   rule      = aws_cloudwatch_event_rule.guardduty_findings.name
   target_id = "send-security-alert"
   arn       = aws_sns_topic.security_alerts.arn
+
+  input_transformer {
+    input_paths = {
+      title       = "$.detail.title"
+      severity    = "$.detail.severity"
+      findingType = "$.detail.type"
+      description = "$.detail.description"
+      region      = "$.region"
+      time        = "$.time"
+      findingId   = "$.detail.id"
+      resource    = "$.detail.resource.resourceType"
+    }
+
+    input_template = <<EOF
+"AWS CLOUD SECURITY ALERT"
+"================================"
+"Title: <title>"
+"Severity score: <severity>"
+"Finding type: <findingType>"
+"Resource type: <resource>"
+"Region: <region>"
+"Event time: <time>"
+"Finding ID: <findingId>"
+"================================"
+"Description: <description>"
+"================================"
+"Recommended action:"
+"Review the finding in Amazon GuardDuty and investigate the affected resource."
+EOF
+  }
 
   depends_on = [
     aws_sns_topic_policy.security_alert_policy

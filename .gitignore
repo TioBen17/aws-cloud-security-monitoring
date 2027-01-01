@@ -1,0 +1,29 @@
+
+# Terraform provider files
+**/.terraform/*
+
+# Terraform state files
+*.tfstate
+*.tfstate.*
+
+# Private variable files
+*.tfvars
+*.tfvars.json
+
+# Terraform plan files
+*.tfplan
+
+# Crash logs
+crash.log
+crash.*.log
+
+# Local Terraform configuration
+.terraformrc
+terraform.rc
+
+# Environment variables
+.env
+.env.*
+
+# IDE settings
+.vscode/
