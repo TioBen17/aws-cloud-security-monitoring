@@ -32,15 +32,25 @@ resource "aws_guardduty_detector" "security_detector" {
 }
 
 # Detect GuardDuty findings through EventBridge
+
 resource "aws_cloudwatch_event_rule" "guardduty_findings" {
   name        = "guardduty-security-findings"
-  description = "Detect new GuardDuty security findings"
+  description = "Detect high and critical severity GuardDuty findings"
 
   event_pattern = jsonencode({
     source        = ["aws.guardduty"]
     "detail-type" = ["GuardDuty Finding"]
+
+    detail = {
+      severity = [
+        {
+          numeric = [">=", 7]
+        }
+      ]
+    }
   })
 }
+
 
 # Allow EventBridge to publish messages to SNS
 data "aws_iam_policy_document" "sns_policy" {
@@ -60,7 +70,7 @@ data "aws_iam_policy_document" "sns_policy" {
 
 # Attach the permissions to the SNS topic
 resource "aws_sns_topic_policy" "security_alert_policy" {
-  arn = aws_sns_topic.security_alerts.arn
+  arn    = aws_sns_topic.security_alerts.arn
   policy = data.aws_iam_policy_document.sns_policy.json
 }
 
